@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/.cargo/
+*.log
+.DS_Store
+.vscode/
+
+# 本地测试/预览产物（不入库）
+*.mp4
+window-preview.png

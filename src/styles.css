@@ -1,0 +1,847 @@
+:root {
+  --bg: #0b0917;
+  --panel: #130f22;
+  --surface: #1a1530;
+  --line: rgba(255, 255, 255, 0.1);
+  --text: #f6f2fb;
+  --muted: #a99cc8;
+  --pink: #ff8fb8;
+  --lav: #a98bff;
+  --cyan: #7adcf7;
+  /* 二期像素 token（theme.ts 会动态注入，这里给浏览器预览兜底默认值） */
+  --px-line: #2b2348;
+  --px-line-bright: #5c4f96;
+  --px-grid: rgba(255, 143, 184, 0.06);
+  --px-star: rgba(255, 143, 184, 0.35);
+  --px-text: #f6f2fb;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+
+body {
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  user-select: none;
+}
+
+button { color: inherit; background: none; border: 0; cursor: pointer; font: inherit; }
+button:hover { color: #fff; }
+
+.app-shell { width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+.titlebar {
+  height: 38px; flex: none; display: flex; align-items: center; padding: 0 12px;
+  background: #161129; border-bottom: 1px solid var(--line); gap: 14px;
+  position: relative; z-index: 50;
+}
+.brand { display: flex; align-items: center; gap: 7px; font-weight: 700; letter-spacing: .1em; font-size: 12px; }
+.brand-mark {
+  width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+  background: linear-gradient(120deg, var(--pink), var(--lav)); color: #221036; font-size: 9px;
+}
+.title { flex: 1; text-align: center; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-actions { display: flex; gap: 4px; }
+.win-actions, .win-actions button, .settings-menu-wrap { -webkit-app-region: no-drag; app-region: no-drag; }
+.win-actions button { width: 30px; height: 26px; border-radius: 5px; color: var(--muted); font-size: 12px; }
+.win-actions button:hover { background: rgba(255,255,255,.08); }
+.win-actions .close:hover { background: #c42b1c; color: #fff; }
+
+.workspace { flex: 1; display: flex; min-height: 0; }
+
+.playlist {
+  width: 232px; flex: none; background: var(--panel);
+  border-right: 1px solid var(--line); display: flex; flex-direction: column;
+}
+.playlist-head {
+  padding: 16px 14px 10px; display: flex; justify-content: space-between;
+  font-size: 10px; letter-spacing: .14em; color: #75669b; font-weight: 700;
+}
+.count { color: var(--lav); }
+.playlist-body { flex: 1; overflow-y: auto; padding: 4px 8px; }
+.playlist-item {
+  width: 100%; display: flex; gap: 9px; align-items: center; padding: 7px;
+  border-radius: 8px; text-align: left; color: var(--muted); margin-bottom: 3px;
+}
+.playlist-item:hover { background: rgba(255,255,255,.05); }
+.playlist-item.active { background: rgba(169,139,255,.18); color: #eadfff; }
+.thumb { width: 14px; height: 14px; border-radius: 0; flex: none; background: linear-gradient(135deg, var(--pink), var(--lav)); border: 2px solid var(--px-line-bright); box-shadow: 1px 1px 0 0 var(--px-line); }
+.meta { min-width: 0; display: block; }
+.meta b { display: block; font-weight: 600; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta small { font-size: 9.5px; color: #75669b; }
+.empty { color: #75669b; text-align: center; margin-top: 40px; line-height: 1.8; font-size: 12px; }
+.empty small { font-size: 10px; }
+
+.viewer { flex: 1; display: flex; flex-direction: column; min-width: 0; background: transparent; }
+
+.stage {
+  flex: 1; position: relative; min-height: 0; overflow: hidden;
+  background: radial-gradient(circle at 70% 30%, #2b1b55, #0a0814 70%);
+}
+/* P0.1: when the mpv surface is embedded behind this element, make the stage
+   transparent so the video shows through; the HUD/controls stay on top. */
+.stage.synthesized {
+  background: transparent;
+}
+.stage-placeholder {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px; color: var(--muted);
+}
+.stage-placeholder .glyph { font-size: 44px; color: var(--lav); opacity: .7; }
+.stage-placeholder p { font-size: 15px; color: var(--text); }
+.stage-placeholder small { font-size: 11px; }
+.hud { position: absolute; top: 14px; left: 16px; display: flex; gap: 6px; }
+.hud span {
+  font-size: 9px; font-weight: 700; letter-spacing: .08em; padding: 4px 8px;
+  border-radius: 99px; background: rgba(0,0,0,.5); border: 1px solid var(--line);
+}
+.hud .accent { color: #ffd98a; border-color: rgba(255,217,138,.4); }
+.big-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: 64px; height: 64px; border-radius: 50%; font-size: 22px;
+  background: linear-gradient(120deg, var(--pink), var(--lav)); color: #221036;
+  box-shadow: 0 0 32px rgba(255,143,184,.5);
+}
+.big-play:hover { transform: translate(-50%,-50%) scale(1.07); color: #221036; }
+
+/* 空态「打开文件」按钮（替换播放按钮，宽一些容纳文字） */
+button.open-file-btn {
+  width: auto;
+  height: auto;
+  top: 50%;
+  left: 20%;
+  transform: translate(0, -50%);
+  padding: 10px 22px;
+  border-radius: 0;
+  font-size: 14px;
+  color: #221036;
+}
+button.open-file-btn:hover { transform: translate(0, -50%) scale(1.05); color: #221036; }
+.open-file-label { font-weight: 700; letter-spacing: .08em; }
+
+.viewer-actions {
+  padding: 8px 16px; display: flex; align-items: center; gap: 12px;
+  color: #75669b; font-size: 11px; background: var(--panel);
+}
+.open-btn { padding: 6px 14px; border-radius: 7px; background: linear-gradient(120deg, var(--pink), var(--lav)); color: #221036; font-weight: 700; }
+.open-btn:hover { color: #221036; }
+.notice { padding: 8px 16px; background: rgba(255,77,157,.12); color: var(--pink); font-size: 11px; }
+.notice-ok { background: rgba(94,234,212,.12); color: var(--cyan); }
+
+.controls { padding: 10px 16px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+.timeline { width: 100%; height: 5px; cursor: pointer; appearance: none; border-radius: 99px;
+  background: linear-gradient(to right, var(--pink) var(--progress, 0%), rgba(255,255,255,.18) var(--progress, 0%)); }
+.timeline::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
+.control-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.control-row button { min-width: 22px; font-size: 13px; color: var(--muted); }
+.time { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.spacer { flex: 1; }
+.cc { font-size: 10px; font-weight: 800; border: 1px solid var(--muted); border-radius: 4px; padding: 0 4px; color: var(--muted); }
+.speed { font-size: 10px; color: var(--cyan); font-variant-numeric: tabular-nums; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+.speed:hover { color: #fff; background: rgba(255,255,255,.08); }
+.volume { width: 78px; accent-color: var(--pink); }
+
+/* === 主题面板（弹窗） === */
+.theme-toggle { padding: 6px 14px; border-radius: 7px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-weight: 700; }
+.theme-toggle:hover { color: #fff; border-color: var(--lav); }
+.theme-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.theme-panel {
+  width: 340px;
+  max-width: 90vw;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.theme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--px-text);
+  font-weight: 700;
+}
+.theme-close { width: 28px; height: 24px; font-size: 12px; }
+.theme-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.theme-chip {
+  display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+  color: var(--muted); font-size: 12px;
+}
+.theme-chip.active { border-color: var(--lav); color: #fff; }
+.theme-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.accent-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.accent-row input[type="color"] {
+  width: 32px; height: 26px; border: 1px solid var(--line); border-radius: 6px;
+  background: none; cursor: pointer; padding: 2px;
+}
+.accent-reset { color: var(--muted); font-size: 14px; padding: 2px 6px; border-radius: 5px; }
+.accent-reset:hover { color: #fff; }
+.palette-row {
+  display: flex; flex-direction: column; gap: 8px;
+  padding-top: 10px; border-top: 1px solid var(--line);
+}
+.palette-title { font-size: 12px; color: var(--muted); }
+.palette-item { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.palette-item input[type="color"] {
+  width: 32px; height: 26px; border: 1px solid var(--line); border-radius: 6px;
+  background: none; cursor: pointer; padding: 2px;
+}
+
+/* === 背景图面板 === */
+.bg-preview {
+  height: 140px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+}
+.bg-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: auto;
+}
+.bg-preview-default {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bg-actions {
+  display: flex;
+  gap: 10px;
+}
+.bg-btn {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: linear-gradient(120deg, var(--pink), var(--lav));
+  color: #221036;
+  font-weight: 700;
+}
+.bg-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* === 全屏沉浸 === */
+/* 进入全屏即隐藏标题栏/播放列表，只留播放区 + 控制条。
+   用 display:none 真正移除布局占位，让 .stage 铺满整个窗口，
+   避免仅 opacity 透明时残留的侧栏/顶栏空间导致视频未铺满。 */
+.app-shell.fullscreen .titlebar,
+.app-shell.fullscreen .playlist {
+  display: none;
+}
+/* 控制条在全屏 1s 无操作后淡出（hide-controls 类） */
+.app-shell.fullscreen.hide-controls .controls {
+  opacity: 0;
+  pointer-events: none;
+}
+/* 让隐藏过程平滑过渡 */
+.titlebar, .controls, .viewer-actions, .theme-panel, .playlist {
+  transition: opacity .3s ease;
+}
+/* 全屏隐藏控制条后光标一并隐藏，营造纯净画面 */
+.app-shell.fullscreen.hide-controls { cursor: none; }
+
+/* ============================================================
+   二期 · 像素设计系统（D1）
+   像素格子 + 二次元。全部矢量绘制，零位图资源。
+   ============================================================ */
+
+/* 像素字体：个人学习用途，本地优先加载 Fusion Pixel / Zpix，
+   无字体时降级到系统等宽 + 像素字形仅在图标生效 */
+@font-face {
+  font-family: "PixelFont";
+  src: local("Fusion Pixel 12px Monospaced"),
+       local("FusionPixel"),
+       local("Zpix"),
+       local("Zpix 12px"),
+       local("Fusion Pixel");
+  font-display: swap;
+}
+
+/* 像素正文字体类：8/16/24 整数倍字号 + 关闭抗锯齿 */
+.px-font {
+  font-family: "PixelFont", "Courier New", "Consolas", monospace;
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* 全局像素化图标渲染（SVG 锐利不发虚） */
+.px-icon, svg[shape-rendering="crispEdges"] {
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+
+/* 像素面板基类：双像素描边 + 四角缺口 */
+.pixel-panel {
+  background: var(--panel);
+  border: 2px solid var(--px-line);
+  box-shadow:
+    0 0 0 2px var(--px-line-bright) inset,
+    0 0 0 2px var(--px-line-bright);
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0,
+    calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+  color: var(--px-text);
+}
+
+/* 像素粒子背景：CSS 渐变拼格（星点 + 网格），零 JS 开销 */
+.px-field {
+  background-image:
+    radial-gradient(var(--px-star) 1px, transparent 1px),
+    linear-gradient(var(--px-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--px-grid) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px, 24px 24px;
+  background-position: 0 0, 0 0, 0 0;
+}
+
+/* 像素动效：按钮抖动 + 反色闪烁 */
+@keyframes px-shake {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-1px, 1px); }
+  50% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes px-blink {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.4) invert(0.1); }
+}
+
+/* 像素实体按键：按下 1px 下沉 + 切角边框 */
+.px-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--px-text);
+  background: var(--surface);
+  border: 2px solid var(--px-line-bright);
+  box-shadow: 2px 2px 0 0 var(--px-line);
+  clip-path: polygon(
+    0 3px, 3px 3px, 3px 0,
+    calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px,
+    100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%,
+    3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px)
+  );
+  cursor: pointer;
+  transition: none;
+}
+.px-btn:hover {
+  color: #fff;
+  animation: px-shake 0.18s steps(2) 1;
+}
+.px-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 0 var(--px-line);
+  animation: px-blink 0.3s steps(2) 1;
+}
+.px-btn .px-icon { pointer-events: none; }
+
+/* ============================================================
+   二期 · 控制按钮像素化（D2）
+   ============================================================ */
+
+/* 像素进度条：分段步进 + 方块 thumb */
+.timeline {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  cursor: pointer;
+  border: 2px solid var(--px-line-bright);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--pink) 0, var(--pink) 6px,
+      transparent 6px, transparent 8px
+    ) 0 0 / var(--progress, 0%) 100% no-repeat,
+    var(--surface);
+}
+.timeline::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 12px;
+  background: var(--px-text);
+  border: 2px solid var(--px-line-bright);
+  border-radius: 0;
+}
+.timeline::-moz-range-thumb {
+  width: 10px;
+  height: 12px;
+  background: var(--px-text);
+  border: 2px solid var(--px-line-bright);
+  border-radius: 0;
+}
+
+/* 像素音量条：像素格 */
+.volume {
+  width: 78px;
+  accent-color: var(--pink);
+  height: 8px;
+}
+.volume-glyph { color: var(--muted); }
+
+/* 大播放按钮：像素方形切角 + 强调色发光 */
+.big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  color: #221036;
+  background: linear-gradient(120deg, var(--pink), var(--lav));
+  box-shadow: 3px 3px 0 0 var(--px-line);
+}
+.big-play:hover {
+  color: #221036;
+  transform: translate(-50%, -50%);
+  animation: px-blink 0.4s steps(2) 1;
+}
+.big-play:active { transform: translate(-50%, -50%) translate(2px, 2px); box-shadow: 1px 1px 0 0 var(--px-line); }
+
+/* 窗口按钮：更紧凑的像素尺寸（覆盖 px-btn 默认内边距） */
+.win-actions .px-btn {
+  width: 28px;
+  height: 24px;
+  font-size: 12px;
+}
+.win-actions .px-btn.close:hover {
+  background: #c42b1c;
+  border-color: #ff6b5e;
+  color: #fff;
+}
+
+/* 标题栏设置按钮 + 下拉菜单 */
+.settings-menu-wrap { position: relative; }
+.settings-menu {
+  position: fixed;
+  min-width: 96px;
+  background: var(--panel);
+  border: 2px solid var(--px-line-bright);
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  padding: 4px 0;
+}
+.settings-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.settings-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+/* 右键菜单 */
+.ctx-menu {
+  position: fixed;
+  min-width: 108px;
+  background: var(--panel);
+  border: 2px solid var(--px-line-bright);
+  box-shadow: 4px 4px 0 0 rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  padding: 4px 0;
+}
+.ctx-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 14px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.ctx-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+/* 控制行按钮间距微调，适配像素按键 */
+.control-row { gap: 8px; }
+.control-row .px-btn { width: 30px; height: 28px; }
+/* 倍速按钮：文本型按钮，不固定 30px 宽，按内容自适应避免文字溢出 */
+.control-row .px-btn.speed {
+  width: auto;
+  min-width: 44px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 字幕 CC 徽标像素化 */
+.cc {
+  font-size: 10px;
+  font-weight: 800;
+  border: 2px solid var(--px-line-bright);
+  border-radius: 0;
+  padding: 1px 4px;
+  color: var(--px-text);
+}
+
+/* ============================================================
+   二期 · Playlist 像素化（D3）
+   ============================================================ */
+
+/* 播放列表容器像素化：去掉圆角，用切角描边 */
+.playlist {
+  width: 232px;
+  flex: none;
+  background: var(--panel);
+  border-right: 2px solid var(--px-line);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 方块滚动条（WebKit） */
+.playlist-body::-webkit-scrollbar {
+  width: 10px;
+}
+.playlist-body::-webkit-scrollbar-track {
+  background: var(--surface);
+}
+.playlist-body::-webkit-scrollbar-thumb {
+  background: var(--px-line-bright);
+  border: 2px solid var(--panel);
+}
+.playlist-body::-webkit-scrollbar-thumb:hover {
+  background: var(--lav);
+}
+
+/* 列表项：像素卡片 + hover 光标块 + 当前播放高亮描边 */
+.playlist-item {
+  width: 100%;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 0;
+  text-align: left;
+  color: var(--muted);
+  margin-bottom: 3px;
+  border: 2px solid transparent;
+  position: relative;
+  cursor: pointer;
+}
+.playlist-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--px-line-bright);
+}
+.playlist-item:hover::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 12px;
+  background: var(--pink);
+  image-rendering: pixelated;
+}
+.playlist-item.active {
+  background: rgba(169, 139, 255, 0.18);
+  color: #eadfff;
+  border-color: var(--lav);
+}
+/* 播放状态指示：移到左侧，避免与右侧删除按钮重合 */
+.play-flag {
+  flex: none;
+  width: 0;
+  overflow: hidden;
+  font-size: 8px;
+  color: var(--pink);
+  transition: width 0.12s ease;
+}
+.play-flag.on { width: 12px; }
+
+/* 封面占位：小巧像素方块（带描边 + 内嵌播放角标） */
+.thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  flex: none;
+  background: linear-gradient(135deg, var(--pink), var(--lav));
+  border: 2px solid var(--px-line-bright);
+  box-shadow: 1px 1px 0 0 var(--px-line);
+}
+
+/* 空态：二次元像素小人插画（纯 CSS 块拼） */
+.empty {
+  color: #75669b;
+  text-align: center;
+  margin-top: 32px;
+  line-height: 1.8;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.empty small { font-size: 10px; }
+
+/* 像素小人：方块头 + 方块身，二次元表情 */
+.px-doll {
+  width: 48px;
+  height: 56px;
+  position: relative;
+  image-rendering: pixelated;
+}
+.doll-head {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  width: 24px;
+  height: 24px;
+  background: var(--pink);
+  box-shadow: 0 0 0 2px var(--px-line-bright);
+}
+/* 像素眼睛（两个 4px 黑块） */
+.doll-head::before,
+.doll-head::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  width: 4px;
+  height: 4px;
+  background: var(--bg);
+}
+.doll-head::before { left: 6px; }
+.doll-head::after { right: 6px; }
+.doll-body {
+  position: absolute;
+  bottom: 0;
+  left: 8px;
+  width: 32px;
+  height: 28px;
+  background: var(--lav);
+  box-shadow: 0 0 0 2px var(--px-line-bright);
+}
+
+/* 二期反馈 · playlist 头部操作按钮 + 单条删除 */
+.playlist-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.px-mini {
+  width: 24px;
+  height: 22px;
+  font-size: 11px;
+  line-height: 1;
+}
+.px-mini:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+/* 单条删除按钮：默认淡出，hover 项时显现 */
+.item-remove {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.playlist-item:hover .item-remove,
+.playlist-item.active .item-remove {
+  opacity: 1;
+}
+.item-remove:hover {
+  color: #ff6b5e;
+  border-color: #ff6b5e;
+}
+
+/* 二期反馈 · 分区：置顶文件夹 + 最近访问 */
+.pl-section-label {
+  padding: 10px 6px 4px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #75669b;
+  font-weight: 700;
+}
+.pl-section-empty {
+  padding: 4px 6px 8px;
+  font-size: 10px;
+  color: #75669b;
+}
+.folder-group { margin-bottom: 2px; }
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px;
+  cursor: pointer;
+  color: var(--muted);
+  border: 2px solid transparent;
+}
+.folder-row:hover { background: rgba(255,255,255,.05); border-color: var(--px-line-bright); }
+.folder-caret { font-size: 10px; color: var(--pink); flex: none; }
+.folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.folder-count { flex: none; font-size: 10px; color: var(--lav); }
+.folder-remove { opacity: 0; }
+.folder-row:hover .folder-remove { opacity: 1; }
+.folder-videos {
+  padding: 2px 6px 6px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.folder-video {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: left;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.folder-video:hover { background: rgba(255,255,255,.05); }
+.folder-video.active { color: #eadfff; border-color: var(--lav); background: rgba(169,139,255,.18); }
+.folder-video .px-font { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-video .px-icon { color: var(--pink); flex: none; }
+
+/* ============================================================
+   二期 · 交互体验深化（D4）
+   ============================================================ */
+
+/* 像素加载态：像素块流水（缓冲指示） */
+.loading-pixel {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  height: 24px;
+}
+.lp-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--pink);
+  image-rendering: pixelated;
+  animation: lp-bounce 0.8s steps(4) infinite;
+}
+@keyframes lp-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); background: var(--lav); }
+}
+
+/* 快捷键面板弹层 */
+.shortcut-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.shortcut-panel {
+  width: 320px;
+  max-width: 90vw;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.shortcut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--px-text);
+  font-weight: 700;
+}
+.shortcut-close { width: 28px; height: 24px; font-size: 12px; }
+.shortcut-list { display: flex; flex-direction: column; gap: 8px; }
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.shortcut-key {
+  flex: none;
+  min-width: 60px;
+  padding: 3px 6px;
+  text-align: center;
+  background: var(--surface);
+  border: 2px solid var(--px-line-bright);
+  color: var(--pink);
+  font-size: 11px;
+}
+
+/* 全屏沉浸像素淡入：加像素化淡出效果（配合一期 C2） */
+.app-shell.fullscreen .titlebar,
+.app-shell.fullscreen .playlist {
+  display: none;
+}
+.app-shell.fullscreen.hide-controls .controls {
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(1px);
+}
+
+/* 二次元彩蛋：空态随机像素表情（hover 主题按钮提示） */
+.theme-toggle[title]:hover::after {
+  content: "✦ 二次元彩蛋：试试在空态双击画面 ✦";
+  position: absolute;
+  bottom: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--pink);
+  background: var(--panel);
+  border: 2px solid var(--px-line-bright);
+  padding: 2px 8px;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.viewer-actions { position: relative; }
+
+/* ============================================================
+   二期反馈 · 像素蕾姆背景（替换 stage 空态背景）
+   ============================================================ */
+.stage-rem-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.stage-rem-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  user-select: none;
+}
+/* 确保 placeholder 内容在蕾姆背景之上、文字可读 */
+.stage-placeholder {
+  position: relative;
+  z-index: 1;
+}
