@@ -90,6 +90,9 @@ pub struct AppState {
     /// call) can never create a second host child window or spawn a second
     /// mpv process.
     pub synth_init: Mutex<bool>,
+    /// 启动时从命令行参数解析出的待打开视频路径（「用 LUMEN Player 打开文件」）。
+    /// setup 阶段写入，前端 app_ready 时通过 take_open_path 命令取走。
+    pub pending_open_path: Mutex<Option<String>>,
 }
 
 /// `AppState` is shared across blocking threads via `Arc`. Clone bumps the
@@ -115,6 +118,7 @@ impl AppState {
             window_hwnd: Mutex::new(0),
             video_host_hwnd: Mutex::new(0),
             synth_init: Mutex::new(false),
+            pending_open_path: Mutex::new(None),
         }
     }
 
@@ -302,7 +306,7 @@ impl AppState {
                 return Err("video surface not ready".into());
             }
             if enabled {
-                window_host::enter_pip(child);
+                window_host::enter_pip(child, parent);
             } else {
                 window_host::exit_pip(child, parent);
             }

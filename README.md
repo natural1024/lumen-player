@@ -60,6 +60,7 @@ npm run tauri build
 | [开发问题记录](doc/02-dev-issues.md) | 踩坑记录与解决方案 |
 | [技术架构](doc/03-architecture.md) | 技术栈、模块边界、目录结构 |
 | [重要文件说明](doc/04-key-files.md) | 关键文件与命令职责 |
+| [环境准备方案](doc/05-environment-setup.md) | 从零搭建环境：工具链、mpv、打包与网络受限缓存方案 |
 
 ## 贡献
 

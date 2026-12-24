@@ -670,6 +670,13 @@ pub fn app_ready() {
     crate::perf::mark("webview interactive (frontend first render)");
 }
 
+/// 取走启动时从命令行参数解析出的待打开视频路径（「用 LUMEN Player 打开文件」）。
+/// 前端在 app_ready 后调用一次，取出后即清空，避免重复加载。
+#[tauri::command]
+pub fn take_open_path(state: State<'_, SharedState>) -> Option<String> {
+    state.pending_open_path.lock().unwrap().take()
+}
+
 /// T2.5 画中画：把嵌入的视频子窗口切换为独立置顶浮窗，或恢复回主窗口。
 /// `enabled = true` 进入画中画，`false` 退出。必须在主线程操作窗口。
 #[tauri::command]
@@ -679,6 +686,8 @@ pub async fn set_pip(
     state: State<'_, SharedState>,
 ) -> Result<(), String> {
     let state = state.inner().clone();
+    // 注册 AppHandle，供原生「回到播放器」按钮点击退出时 emit 事件回传前端。
+    crate::window_host::set_app_handle(app.clone());
     let (tx, rx) = std::sync::mpsc::channel();
     let s = state.clone();
     app.run_on_main_thread(move || {

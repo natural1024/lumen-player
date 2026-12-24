@@ -12,13 +12,14 @@ interface Props {
   synthesized: boolean
   loading: boolean
   fullscreen: boolean
+  pip: boolean
   onToggle: () => void
   onToggleFullscreen: () => void
   onWheelVolume: (delta: number) => void
   onOpenFile: () => void
 }
 
-export function PlayerStage({ media, state, synthesized, loading, fullscreen, onToggle, onToggleFullscreen, onWheelVolume, onOpenFile }: Props) {
+export function PlayerStage({ media, state, synthesized, loading, fullscreen, pip, onToggle, onToggleFullscreen, onWheelVolume, onOpenFile }: Props) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const customBg = useBackground((s) => s.custom)
 
@@ -42,7 +43,6 @@ export function PlayerStage({ media, state, synthesized, loading, fullscreen, on
     // backend MoveWindow), which would otherwise spam set_video_rect and cause
     // visible flicker.
     let last = { x: 0, y: 0, w: 0, h: 0 }
-
     // 全屏时 titlebar/playlist 均隐藏，`.stage` 覆盖整个窗口 client 区。
     // 直接推送全窗口物理像素 rect，绕开全屏动画中间态导致的测量竞态
     // （否则快速切换全屏时，ResizeObserver 用过渡中的过期 rect 把视频窗口
@@ -92,6 +92,31 @@ export function PlayerStage({ media, state, synthesized, loading, fullscreen, on
     }
   }, [synthesized, fullscreen])
 
+  // 退出画中画后，后端会把视频子窗口「铺满整个主窗口客户区」，覆盖侧栏/
+  // 标题栏/控制栏。这里在 pip 恢复为 false 时，用 rAF 延迟（等主窗口还原、
+  // 布局稳定）强制重新测量并推送 .stage 的精确 rect，把视频窗口拉回播放区域。
+  useEffect(() => {
+    if (!synthesized || pip) return
+    const el = surfaceRef.current
+    if (!el) return
+    let raf = 0
+    const reapply = () => {
+      const dpr = window.devicePixelRatio || 1
+      const r = el.getBoundingClientRect()
+      const x = Math.round(r.left * dpr)
+      const y = Math.round(r.top * dpr)
+      const w = Math.round(r.width * dpr)
+      const h = Math.round(r.height * dpr)
+      void api.setVideoRect(x, y, w, h).catch(() => {})
+    }
+    raf = window.requestAnimationFrame(() => {
+      reapply()
+      // 再补一帧，兜底主窗口还原动画/DPI 变化导致的测量偏差
+      raf = window.requestAnimationFrame(reapply)
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [synthesized, pip])
+
   return (
     <div
       className={`stage${synthesized ? " synthesized" : ""}`}
@@ -103,8 +128,9 @@ export function PlayerStage({ media, state, synthesized, loading, fullscreen, on
         onWheelVolume(delta)
       }}
     >
-      {/* 蕾姆背景：仅在 idle/stopped（无视频画面）时显示；paused 时视频画面仍在，不遮挡 */}
-      {(state.status === "idle" || state.status === "stopped") && (
+      {/* 蕾姆背景：idle/stopped 无画面时显示；画中画激活时（视频在浮窗，主窗
+          播放区域为空）也强制显示背景图，避免还原主窗后透出透明底色 */}
+      {(state.status === "idle" || state.status === "stopped" || pip) && (
         <div className="stage-rem-bg" aria-hidden>
           <img src={customBg ?? remWatercolor} alt="" draggable={false} />
         </div>

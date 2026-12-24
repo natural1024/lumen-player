@@ -33,6 +33,14 @@
     "active": true,
     "targets": ["msi", "nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
+    "fileAssociations": [
+      {
+        "ext": ["mkv", "mp4", "avi", "mov", "m2ts", "ts", "webm", "flv", "wmv", "m4v", "mpg", "mpeg"],
+        "name": "视频文件",
+        "description": "视频文件",
+        "role": "Viewer"
+      }
+    ],
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",

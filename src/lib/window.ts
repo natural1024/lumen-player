@@ -22,3 +22,10 @@ export async function isFullscreen(): Promise<boolean> {
   if (!w) return false
   return w.isFullscreen()
 }
+
+export async function minimize(): Promise<boolean> {
+  const w = win()
+  if (!w) return false
+  await w.minimize()
+  return true
+}

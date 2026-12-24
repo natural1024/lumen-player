@@ -45,4 +45,5 @@ export const api = {
     call<void>("set_video_rect", { x, y, w, h }),
   setPip: (enabled: boolean) => call<void>("set_pip", { enabled }),
   appReady: () => call<void>("app_ready"),
+  takeOpenPath: () => call<string | null>("take_open_path"),
 }

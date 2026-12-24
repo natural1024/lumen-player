@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { open } from "@tauri-apps/plugin-dialog"
+import { listen } from "@tauri-apps/api/event"
 import { TitleBar } from "./components/TitleBar"
 import { PlayerStage } from "./components/PlayerStage"
 import { Controls } from "./components/Controls"
@@ -12,7 +13,7 @@ import { useShortcuts } from "./hooks/useShortcuts"
 import { useImmersive } from "./hooks/useImmersive"
 import { api } from "./lib/tauri"
 import { initTheme } from "./lib/theme"
-import { toggleFullscreen, isFullscreen } from "./lib/window"
+import { toggleFullscreen, isFullscreen, minimize } from "./lib/window"
 import type { MediaInfo, PlaylistItem, FolderItem, FolderVideo } from "./lib/types"
 
 const VIDEO_FILTER = {
@@ -47,10 +48,39 @@ export default function App() {
     try {
       await api.setPip(next)
       setPip(next)
+      // 进入画中画时最小化主窗口（市面通用：小窗继续播，主窗让位）
+      if (next) {
+        void minimize()
+      }
     } catch (e) {
       console.error("pip failed:", e)
     }
   }
+
+  // 监听原生「回到播放器」按钮点击：后端退出画中画后 emit 事件，同步前端 pip state
+  useEffect(() => {
+    let unlisten: (() => void) | undefined
+    void listen("pip-exited", () => {
+      setPip(false)
+    }).then((fn) => { unlisten = fn }).catch(() => {})
+    return () => { unlisten?.() }
+  }, [])
+
+  // 监听「用 LUMEN Player 打开视频文件」：后端 RunEvent::Opened 收到文件路径后
+  // emit "open-file"，前端据此加载该视频（等价于点选列表项）。
+  useEffect(() => {
+    let unlisten: (() => void) | undefined
+    void listen<string>("open-file", (event) => {
+      const path = event.payload
+      if (!path) return
+      void (async () => {
+        const info = await openFile(path)
+        if (info) setMedia(info)
+        await refreshPlaylist()
+      })()
+    }).then((fn) => { unlisten = fn }).catch(() => {})
+    return () => { unlisten?.() }
+  }, [openFile])
 
   // 沉浸模式：进入全屏即隐藏标题栏/列表，控制条 1s 无操作后淡出
   const uiVisible = useImmersive(fullscreen)
@@ -106,6 +136,23 @@ export default function App() {
     // 兜底同步全屏状态（如通过标题栏按钮或系统方式进入全屏）
     void isFullscreen().then(setFullscreen).catch(() => {})
   }, [])
+
+  // 「用 LUMEN Player 打开视频文件」：视频宿主窗口（mpv）就绪后，拉取启动时
+  // 从命令行解析出的待打开路径并加载。必须在 synthesized 之后，因为 open_file
+  // 依赖 video_host_hwnd 已创建。
+  const openPathHandledRef = useRef(false)
+  useEffect(() => {
+    if (!synthesized || openPathHandledRef.current) return
+    openPathHandledRef.current = true
+    void (async () => {
+      const path = await api.takeOpenPath().catch(() => null)
+      if (path) {
+        const info = await openFile(path)
+        if (info) setMedia(info)
+        await refreshPlaylist()
+      }
+    })()
+  }, [synthesized, openFile])
 
   const handleOpen = async () => {
     try {
@@ -253,6 +300,7 @@ export default function App() {
             synthesized={synthesized}
             loading={state.status === "idle" && media !== null}
             fullscreen={fullscreen}
+            pip={pip}
             onToggle={() => void togglePlay()}
             onToggleFullscreen={() => void handleToggleFullscreen()}
             onWheelVolume={(d) => void adjustVolume(d)}

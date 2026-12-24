@@ -45,6 +45,7 @@ pub fn run() {
             commands::sync_video_size,
             commands::set_video_rect,
             commands::app_ready,
+            commands::take_open_path,
             commands::set_pip,
         ])
         .setup(|app| {
@@ -65,6 +66,22 @@ pub fn run() {
                 }
             }
             perf::mark("window ready (setup complete)");
+
+            // 处理「用 LUMEN Player 打开视频文件」：Windows 文件关联会把视频
+            // 路径作为命令行参数（argv[1]）传给本进程。解析出存在的视频文件，
+            // 缓存下来，待前端 WebView 就绪后再 emit 给前端加载。
+            // （注意：Windows 上 RunEvent::Opened 仅 macOS/iOS/Android 可用，
+            //  因此这里直接读命令行参数，这是 Windows 文件关联的标准机制。）
+            let opener_path = std::env::args()
+                .skip(1)
+                .find(|a| {
+                    let p = std::path::Path::new(a);
+                    p.is_file() && !a.starts_with('-')
+                });
+            if let Some(p) = opener_path {
+                *state.pending_open_path.lock().unwrap() = Some(p);
+            }
+
             Ok(())
         })
         .run(tauri::generate_context!())
